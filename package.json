@@ -1,0 +1,19 @@
+{
+  "name": "aadhaar-download-tool",
+  "version": "1.0.0",
+  "description": "Automated Aadhaar Download with OCR + Browserless Cloud",
+  "main": "server-browserless.js",
+  "scripts": {
+    "start": "node server-browserless.js",
+    "dev": "node server-browserless.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "pdf-lib": "^1.17.1",
+    "uuid": "^9.0.1",
+    "cors": "^2.8.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
