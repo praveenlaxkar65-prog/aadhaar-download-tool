@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocScan AI — Aadhaar Download</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0c0f14; --surface: #141820; --surface2: #1c2130;
+      --border: #2a3045; --accent: #4fffb0; --accent2: #00cfff;
+      --warn: #ff6b6b; --text: #e8ecf4; --muted: #8893ab;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'DM Sans', sans-serif; min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(79,255,176,.07) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 100% 80%, rgba(0,207,255,.05) 0%, transparent 50%);
+    }
+    body::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    }
+    ::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:var(--bg); }
+    ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+    /* Modals */
+    .modal-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,.75);
+      backdrop-filter:blur(8px); z-index:200;
+      display:flex; align-items:center; justify-content:center;
+      opacity:0; pointer-events:none; transition:opacity .25s;
+    }
+    .modal-overlay.open { opacity:1; pointer-events:all; }
+    .modal-box {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:20px; padding:2rem; width:100%; max-width:440px;
+      transform:translateY(24px); transition:transform .3s;
+      position:relative; z-index:201;
+    }
+    .modal-overlay.open .modal-box { transform:translateY(0); }
+
+    /* Spinner */
+    .spin { animation:spin .7s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* Field input */
+    .field-input {
+      width:100%; background:var(--bg); border:1px solid var(--border);
+      border-radius:8px; padding:.5rem .75rem;
+      font-family:'DM Sans',sans-serif; font-size:.9rem;
+      color:var(--text); outline:none; transition:border-color .2s;
+    }
+    .field-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,255,176,.08); }
+
+    /* Pill steps */
+    .step-pill {
+      display:flex; align-items:center; gap:.4rem;
+      font-family:'Space Mono',monospace; font-size:.7rem; color:var(--muted);
+      padding:.35rem .8rem; border:1px solid var(--border); border-right:none;
+      background:var(--surface); white-space:nowrap; transition:all .2s;
+    }
+    .step-pill:first-child { border-radius:8px 0 0 8px; }
+    .step-pill:last-child { border-radius:0 8px 8px 0; border-right:1px solid var(--border); }
+    .step-pill.active { background:rgba(79,255,176,.1); color:var(--accent); border-color:rgba(79,255,176,.35); }
+    .step-pill.done { background:rgba(79,255,176,.05); color:var(--accent); border-color:rgba(79,255,176,.2); }
+    .step-num {
+      width:18px; height:18px; border-radius:50%;
+      background:var(--border); color:var(--muted);
+      font-size:.65rem; display:grid; place-items:center; flex-shrink:0;
+    }
+    .step-pill.active .step-num, .step-pill.done .step-num { background:var(--accent); color:#0c0f14; }
+
+    /* Panel */
+    .panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+    .panel-header {
+      padding:.9rem 1.2rem; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; gap:.6rem; background:rgba(255,255,255,.015);
+    }
+    .panel-title { font-family:'Space Mono',monospace; font-size:.78rem; font-weight:700; color:var(--text); letter-spacing:.05em; }
+
+    /* Aadhaar Download Card */
+    .aadhaar-card {
+      background: linear-gradient(135deg, #1a1f2e 0%, #1c2130 100%);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .aadhaar-card::before {
+      content: ''; position:absolute; top:-30px; right:-30px;
+      width:120px; height:120px; border-radius:50%;
+      background: radial-gradient(circle, rgba(79,255,176,.08) 0%, transparent 70%);
+    }
+
+    /* Btn */
+    .btn-primary {
+      display:flex; align-items:center; justify-content:center; gap:.5rem;
+      background:linear-gradient(135deg,#2affb8,#00cfff);
+      border:none; border-radius:10px; padding:.7rem 1.5rem;
+      font-family:'Space Mono',monospace; font-size:.8rem; font-weight:700;
+      color:#0c0f14; cursor:pointer; transition:opacity .2s, transform .15s;
+      box-shadow:0 0 24px rgba(79,255,176,.2);
+    }
+    .btn-primary:hover:not(:disabled) { opacity:.9; transform:translateY(-1px); }
+    .btn-primary:disabled { opacity:.35; cursor:not-allowed; transform:none; }
+    .btn-secondary {
+      display:flex; align-items:center; justify-content:center; gap:.5rem;
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:8px; padding:.6rem 1.2rem;
+      font-family:'Space Mono',monospace; font-size:.75rem; color:var(--muted);
+      cursor:pointer; transition:all .2s;
+    }
+    .btn-secondary:hover { border-color:var(--accent2); color:var(--accent2); }
+
+    /* Toast */
+    #toast {
+      position:fixed; bottom:1.5rem; right:1.5rem;
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:10px; padding:.7rem 1.1rem;
+      font-family:'Space Mono',monospace; font-size:.75rem; color:var(--text);
+      opacity:0; transform:translateY(10px);
+      transition:all .3s; pointer-events:none; z-index:999;
+      max-width:340px;
+    }
+    #toast.show { opacity:1; transform:translateY(0); }
+    #toast.success { border-color:rgba(79,255,176,.4); color:var(--accent); }
+    #toast.error { border-color:rgba(255,107,107,.4); color:var(--warn); }
+    #toast.info { border-color:rgba(0,207,255,.4); color:var(--accent2); }
+
+    /* Status badge */
+    .status-badge {
+      display:inline-flex; align-items:center; gap:.35rem;
+      font-family:'Space Mono',monospace; font-size:.65rem;
+      padding:3px 10px; border-radius:20px;
+    }
+    .status-dot { width:6px; height:6px; border-radius:50%; }
+    .status-idle { background:rgba(136,147,171,.1); border:1px solid rgba(136,147,171,.25); color:var(--muted); }
+    .status-idle .status-dot { background:var(--muted); }
+    .status-active { background:rgba(0,207,255,.1); border:1px solid rgba(0,207,255,.3); color:var(--accent2); }
+    .status-active .status-dot { background:var(--accent2); animation:pulse 1.5s ease infinite; }
+    .status-done { background:rgba(79,255,176,.1); border:1px solid rgba(79,255,176,.3); color:var(--accent); }
+    .status-done .status-dot { background:var(--accent); }
+    .status-error { background:rgba(255,107,107,.1); border:1px solid rgba(255,107,107,.3); color:var(--warn); }
+    .status-error .status-dot { background:var(--warn); }
+    @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+    /* Captcha image */
+    #captcha-img {
+      border-radius:8px; border:1px solid var(--border);
+      max-width:100%; display:block; margin:0 auto;
+      image-rendering: pixelated;
+    }
+    .captcha-refresh-btn {
+      background:none; border:none; cursor:pointer; color:var(--muted);
+      font-family:'Space Mono',monospace; font-size:.7rem;
+      display:flex; align-items:center; gap:.3rem;
+      transition:color .2s;
+    }
+    .captcha-refresh-btn:hover { color:var(--accent); }
+
+    /* Progress steps in modal */
+    .modal-step {
+      display:flex; align-items:center; gap:.75rem;
+      padding:.6rem 0; border-bottom:1px solid var(--border);
+    }
+    .modal-step:last-child { border-bottom:none; }
+    .modal-step-icon {
+      width:32px; height:32px; border-radius:50%; flex-shrink:0;
+      display:grid; place-items:center;
+    }
+    .msi-pending { background:var(--surface2); border:1px solid var(--border); color:var(--muted); }
+    .msi-active { background:rgba(0,207,255,.15); border:1px solid rgba(0,207,255,.4); color:var(--accent2); }
+    .msi-done { background:rgba(79,255,176,.15); border:1px solid rgba(79,255,176,.4); color:var(--accent); }
+    .msi-error { background:rgba(255,107,107,.15); border:1px solid rgba(255,107,107,.4); color:var(--warn); }
+  </style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header style="border-bottom:1px solid var(--border); padding:1rem 0; background:rgba(12,15,20,.85); backdrop-filter:blur(12px); position:sticky; top:0; z-index:100;">
+  <div style="max-width:1280px; margin:0 auto; padding:0 1.5rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; position:relative; z-index:1;">
+    <a href="#" style="display:flex; align-items:center; gap:.6rem; text-decoration:none;">
+      <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:grid;place-items:center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#0c0f14"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+      </div>
+      <span style="font-family:'Space Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--text);">Doc<span style="color:var(--accent);">Scan</span> AI</span>
+    </a>
+    <span style="font-family:'Space Mono',monospace;font-size:.6rem;background:rgba(79,255,176,.1);border:1px solid rgba(79,255,176,.25);color:var(--accent);padding:2px 8px;border-radius:20px;letter-spacing:.08em;">GEMINI-POWERED</span>
+  </div>
+</header>
+
+<div style="max-width:1280px;margin:0 auto;padding:1.5rem;position:relative;z-index:1;">
+
+  <!-- ─── API KEY BAR ─── -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <label style="font-family:'Space Mono',monospace;font-size:.75rem;color:var(--muted);white-space:nowrap;">🔑 GEMINI API KEY</label>
+    <div style="flex:1;min-width:220px;position:relative;">
+      <input type="password" id="api-key-input" placeholder="Paste your Gemini API key…" autocomplete="off"
+        style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.5rem 2.5rem .5rem .75rem;font-family:'Space Mono',monospace;font-size:.8rem;color:var(--text);outline:none;"/>
+    </div>
+    <div style="display:flex;align-items:center;gap:.4rem;font-size:.75rem;font-family:'Space Mono',monospace;white-space:nowrap;">
+      <div class="status-dot" id="api-dot" style="width:7px;height:7px;border-radius:50%;background:var(--warn);transition:background .3s;"></div>
+      <span id="api-status-text">No key saved</span>
+    </div>
+  </div>
+
+  <!-- ─── STEPS ─── -->
+  <div id="steps-bar" style="display:flex;align-items:center;margin-bottom:1.5rem;overflow-x:auto;padding-bottom:2px;">
+    <div class="step-pill active" id="step-1"><span class="step-num">1</span>Upload</div>
+    <div class="step-pill" id="step-2"><span class="step-num">2</span>Identify</div>
+    <div class="step-pill" id="step-3"><span class="step-num">3</span>Extract</div>
+    <div class="step-pill" id="step-4"><span class="step-num">4</span>Edit</div>
+    <div class="step-pill" id="step-5"><span class="step-num">5</span>Export</div>
+  </div>
+
+  <!-- ─── MAIN GRID ─── -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;" id="main-grid">
+
+    <!-- LEFT: Upload -->
+    <div class="panel">
+      <div class="panel-header">
+        <svg style="color:var(--accent)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span class="panel-title">DOCUMENT INPUT</span>
+      </div>
+      <div style="padding:1.2rem;">
+        <div id="upload-zone" style="border:2px dashed var(--border);border-radius:12px;padding:2.5rem 1rem;text-align:center;cursor:pointer;transition:all .25s;background:rgba(255,255,255,.01);">
+          <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" style="display:none;"/>
+          <svg style="color:var(--muted);margin:0 auto .8rem;" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <p style="color:var(--muted);font-size:.85rem;"><strong style="color:var(--text);">Drop image here</strong> or click</p>
+          <p style="font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);margin-top:.4rem;">PNG · JPG · WEBP</p>
+        </div>
+
+        <div id="preview-wrap" style="display:none;margin-top:1rem;">
+          <img id="preview-img" src="" alt="Preview" style="width:100%;border-radius:10px;border:1px solid var(--border);max-height:360px;object-fit:contain;background:#0a0d12;display:block;"/>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;">
+            <span id="img-filename" style="font-family:'Space Mono',monospace;font-size:.7rem;color:var(--muted);">—</span>
+            <span id="doc-type-badge" class="status-badge status-active" style="display:none;"></span>
+          </div>
+        </div>
+
+        <button id="analyse-btn" disabled
+          style="display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;margin-top:1rem;background:linear-gradient(135deg,#2affb8,#00cfff);border:none;border-radius:10px;padding:.75rem 1.5rem;font-family:'Space Mono',monospace;font-size:.85rem;font-weight:700;color:#0c0f14;cursor:pointer;transition:opacity .2s,transform .15s;box-shadow:0 0 24px rgba(79,255,176,.2);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          Analyse Document
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Extracted Data -->
+    <div class="panel">
+      <div class="panel-header">
+        <svg style="color:var(--accent)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span class="panel-title">EXTRACTED DATA</span>
+      </div>
+      <div style="padding:1.2rem;overflow-y:auto;max-height:560px;">
+
+        <!-- Empty state -->
+        <div id="empty-state" style="padding:3rem 1rem;text-align:center;">
+          <svg style="color:var(--border);margin:0 auto 1rem;" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+          <p style="font-family:'Space Mono',monospace;font-size:.85rem;color:var(--muted);">No data extracted yet</p>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading-state" style="display:none;padding:3rem 1rem;text-align:center;">
+          <div style="display:flex;justify-content:center;gap:.4rem;margin-bottom:1.2rem;">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.2s ease-in-out infinite;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.2s .2s ease-in-out infinite;"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.2s .4s ease-in-out infinite;"></span>
+          </div>
+          <p style="font-family:'Space Mono',monospace;font-size:.8rem;color:var(--muted);" id="loading-sub">Analysing document…</p>
+        </div>
+        <style>@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.5}40%{transform:scale(1);opacity:1}}</style>
+
+        <!-- Fields -->
+        <div id="fields-state" style="display:none;">
+          <div id="fields-container"></div>
+
+          <!-- ▼▼▼  AADHAAR DOWNLOAD CARD  ▼▼▼ -->
+          <div id="aadhaar-download-card" style="display:none;margin-top:1.25rem;">
+            <div class="aadhaar-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem;">
+                <div style="display:flex;align-items:center;gap:.6rem;">
+                  <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,rgba(79,255,176,.15),rgba(0,207,255,.15));border:1px solid rgba(79,255,176,.25);display:grid;place-items:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </div>
+                  <div>
+                    <p style="font-family:'Space Mono',monospace;font-size:.78rem;font-weight:700;color:var(--text);">AADHAAR DOWNLOAD</p>
+                    <p style="font-size:.72rem;color:var(--muted);">Auto-fill &amp; Download from UIDAI</p>
+                  </div>
+                </div>
+                <span id="aadhaar-dl-status" class="status-badge status-idle"><span class="status-dot"></span>Ready</span>
+              </div>
+
+              <!-- Pre-fill summary -->
+              <div style="background:rgba(0,0,0,.2);border-radius:10px;padding:.75rem;margin-bottom:1rem;font-family:'Space Mono',monospace;font-size:.72rem;">
+                <div style="color:var(--muted);margin-bottom:.4rem;">Will use:</div>
+                <div style="display:grid;grid-template-columns:auto 1fr;gap:.3rem .75rem;">
+                  <span style="color:var(--muted);">UID</span><span id="dl-uid" style="color:var(--accent);">—</span>
+                  <span style="color:var(--muted);">Name</span><span id="dl-name" style="color:var(--text);">—</span>
+                  <span style="color:var(--muted);">DOB</span><span id="dl-dob" style="color:var(--text);">—</span>
+                  <span style="color:var(--muted);">PDF Pass</span><span id="dl-pass" style="color:var(--accent2);">—</span>
+                </div>
+              </div>
+
+              <!-- Progress steps -->
+              <div id="dl-progress" style="display:none;margin-bottom:1rem;">
+                <div class="modal-step">
+                  <div class="modal-step-icon msi-pending" id="prog-browser"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                  <div><p style="font-size:.8rem;font-weight:500;">Launch Browser</p><p style="font-size:.7rem;color:var(--muted);" id="prog-browser-text">Waiting…</p></div>
+                </div>
+                <div class="modal-step">
+                  <div class="modal-step-icon msi-pending" id="prog-captcha"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                  <div><p style="font-size:.8rem;font-weight:500;">Solve CAPTCHA</p><p style="font-size:.7rem;color:var(--muted);" id="prog-captcha-text">Waiting…</p></div>
+                </div>
+                <div class="modal-step">
+                  <div class="modal-step-icon msi-pending" id="prog-otp"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .84h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.11 8.5a16 16 0 006.27 6.27l1.06-1.06a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg></div>
+                  <div><p style="font-size:.8rem;font-weight:500;">Verify OTP</p><p style="font-size:.7rem;color:var(--muted);" id="prog-otp-text">Waiting…</p></div>
+                </div>
+                <div class="modal-step">
+                  <div class="modal-step-icon msi-pending" id="prog-pdf"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                  <div><p style="font-size:.8rem;font-weight:500;">Download &amp; Unlock PDF</p><p style="font-size:.7rem;color:var(--muted);" id="prog-pdf-text">Waiting…</p></div>
+                </div>
+              </div>
+
+              <button id="aadhaar-download-btn" class="btn-primary" style="width:100%;" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download Aadhaar
+              </button>
+            </div>
+          </div>
+          <!-- ▲▲▲ AADHAAR DOWNLOAD CARD ▲▲▲ -->
+
+          <!-- Export buttons -->
+          <div id="export-bar" style="display:none;gap:.75rem;margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--border);flex-wrap:wrap;">
+            <button id="export-json-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.6rem;border-radius:8px;font-family:'Space Mono',monospace;font-size:.75rem;font-weight:700;cursor:pointer;background:rgba(79,255,176,.1);border:1px solid rgba(79,255,176,.3);color:var(--accent);">⬇ JSON</button>
+            <button id="export-txt-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.6rem;border-radius:8px;font-family:'Space Mono',monospace;font-size:.75rem;font-weight:700;cursor:pointer;background:rgba(0,207,255,.1);border:1px solid rgba(0,207,255,.3);color:var(--accent2);">⬇ TEXT</button>
+            <button id="reset-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.6rem;border-radius:8px;font-family:'Space Mono',monospace;font-size:.75rem;font-weight:700;cursor:pointer;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);color:var(--warn);">↺ Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     CAPTCHA MODAL
+══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="captcha-modal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <div style="display:flex;align-items:center;gap:.6rem;">
+        <div style="width:32px;height:32px;background:rgba(0,207,255,.1);border:1px solid rgba(0,207,255,.3);border-radius:8px;display:grid;place-items:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h2 style="font-family:'Space Mono',monospace;font-size:.9rem;font-weight:700;">Enter CAPTCHA</h2>
+      </div>
+      <button id="captcha-modal-close" style="background:none;border:none;cursor:pointer;color:var(--muted);transition:color .2s;" onmouseover="this.style.color='var(--warn)'" onmouseout="this.style.color='var(--muted)'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem;">The AADHAAR portal requires a CAPTCHA verification. Enter the characters shown below.</p>
+
+    <!-- CAPTCHA Image -->
+    <div style="background:rgba(0,0,0,.3);border-radius:12px;padding:1rem;margin-bottom:1rem;text-align:center;">
+      <div id="captcha-loading" style="color:var(--muted);font-family:'Space Mono',monospace;font-size:.75rem;padding:1rem;">
+        <svg class="spin" style="display:inline-block;margin-right:.4rem;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        Loading CAPTCHA…
+      </div>
+      <img id="captcha-img" src="" alt="CAPTCHA" style="display:none;max-height:80px;"/>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+      <label style="font-family:'Space Mono',monospace;font-size:.7rem;color:var(--muted);">CAPTCHA TEXT</label>
+      <button class="captcha-refresh-btn" id="refresh-captcha-btn">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        Refresh
+      </button>
+    </div>
+    <input type="text" id="captcha-input" class="field-input" placeholder="Type characters from the image…" autocomplete="off" spellcheck="false"/>
+
+    <div id="captcha-error" style="display:none;margin-top:.75rem;padding:.5rem .75rem;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:8px;font-size:.78rem;color:var(--warn);"></div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.25rem;">
+      <button id="captcha-cancel-btn" class="btn-secondary" style="flex:1;">Cancel</button>
+      <button id="captcha-submit-btn" class="btn-primary" style="flex:2;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Send OTP
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     OTP MODAL
+══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="otp-modal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <div style="display:flex;align-items:center;gap:.6rem;">
+        <div style="width:32px;height:32px;background:rgba(79,255,176,.1);border:1px solid rgba(79,255,176,.3);border-radius:8px;display:grid;place-items:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .84h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.11 8.5a16 16 0 006.27 6.27l1.06-1.06a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+        </div>
+        <h2 style="font-family:'Space Mono',monospace;font-size:.9rem;font-weight:700;">Enter OTP</h2>
+      </div>
+    </div>
+
+    <div style="background:rgba(79,255,176,.05);border:1px solid rgba(79,255,176,.2);border-radius:10px;padding:.75rem 1rem;margin-bottom:1.25rem;display:flex;gap:.6rem;align-items:flex-start;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p style="font-size:.8rem;color:var(--muted);">An OTP has been sent to the mobile number <strong style="color:var(--text);">registered with this Aadhaar</strong>. Please check your phone and enter it below.</p>
+    </div>
+
+    <label style="display:block;font-family:'Space Mono',monospace;font-size:.7rem;color:var(--muted);margin-bottom:.4rem;">ONE-TIME PASSWORD (6 digits)</label>
+    <input type="text" id="otp-input" class="field-input" placeholder="Enter 6-digit OTP…"
+      maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code"
+      style="font-size:1.4rem;letter-spacing:.5rem;text-align:center;font-family:'Space Mono',monospace;"/>
+
+    <!-- OTP Timer -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.5rem;">
+      <span style="font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);">OTP valid for <span id="otp-timer" style="color:var(--accent);">10:00</span></span>
+      <button id="resend-otp-btn" style="background:none;border:none;cursor:pointer;font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);display:none;" onclick="">Resend OTP</button>
+    </div>
+
+    <div id="otp-error" style="display:none;margin-top:.75rem;padding:.5rem .75rem;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:8px;font-size:.78rem;color:var(--warn);"></div>
+
+    <div style="display:flex;gap:.75rem;margin-top:1.25rem;">
+      <button id="otp-cancel-btn" class="btn-secondary" style="flex:1;">Cancel</button>
+      <button id="otp-submit-btn" class="btn-primary" style="flex:2;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Verify &amp; Download
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+// ── Config ────────────────────────────────────────────────────────────
+const API_BASE = window.location.origin; // same-origin: backend on same host
+
+// ── Helpers ───────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let toastTimer;
+function showToast(msg, type = 'success') {
+  clearTimeout(toastTimer);
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  toastTimer = setTimeout(() => { t.className = ''; }, 4500);
+}
+
+// ── API Key persistence ───────────────────────────────────────────────
+function loadApiKey() {
+  const k = localStorage.getItem('docscan_gemini_key');
+  if (k) {
+    $('api-key-input').value = k;
+    $('api-dot').style.background = 'var(--accent)';
+    $('api-status-text').textContent = 'Key loaded';
+  }
+}
+$('api-key-input').addEventListener('input', () => {
+  const v = $('api-key-input').value.trim();
+  if (v) {
+    localStorage.setItem('docscan_gemini_key', v);
+    $('api-dot').style.background = 'var(--accent)';
+    $('api-status-text').textContent = 'Key saved';
+  } else {
+    localStorage.removeItem('docscan_gemini_key');
+    $('api-dot').style.background = 'var(--warn)';
+    $('api-status-text').textContent = 'No key saved';
+  }
+});
+
+// ── Step tracker ──────────────────────────────────────────────────────
+function setStep(n) {
+  for (let i = 1; i <= 5; i++) {
+    const el = $(`step-${i}`);
+    el.classList.remove('active','done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+  }
+}
+
+// ── App state ─────────────────────────────────────────────────────────
+const state = {
+  imageBase64: null, imageMimeType: null,
+  extracted: null,
+  sessionId: null,   // Aadhaar download session
+};
+
+// ── Panel switcher ────────────────────────────────────────────────────
+function showPanel(which) {
+  $('empty-state').style.display   = which === 'empty'   ? 'block' : 'none';
+  $('loading-state').style.display = which === 'loading' ? 'block' : 'none';
+  $('fields-state').style.display  = which === 'fields'  ? 'block' : 'none';
+}
+
+// ── Upload zone ───────────────────────────────────────────────────────
+const uploadZone = $('upload-zone');
+uploadZone.addEventListener('click', () => $('file-input').click());
+$('file-input').addEventListener('change', e => loadImageFile(e.target.files[0]));
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.style.borderColor = 'var(--accent)'; });
+uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = 'var(--border)'; });
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.style.borderColor = 'var(--border)';
+  loadImageFile(e.dataTransfer.files[0]);
+});
+
+function loadImageFile(file) {
+  if (!file) return;
+  if (!['image/png','image/jpeg','image/jpg','image/webp'].includes(file.type)) {
+    showToast('Only PNG, JPG, WEBP images supported.', 'error'); return;
+  }
+  state.imageMimeType = file.type;
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.imageBase64 = e.target.result.split(',')[1];
+    $('preview-img').src = e.target.result;
+    $('preview-wrap').style.display = 'block';
+    $('img-filename').textContent = file.name;
+    $('doc-type-badge').style.display = 'none';
+    $('analyse-btn').disabled = false;
+    showPanel('empty');
+    setStep(2);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── ANALYSE BUTTON (Gemini OCR) ────────────────────────────────────────
+$('analyse-btn').addEventListener('click', async () => {
+  const apiKey = localStorage.getItem('docscan_gemini_key') || $('api-key-input').value.trim();
+  if (!apiKey) { showToast('Enter your Gemini API key first.', 'error'); return; }
+  if (!state.imageBase64) { showToast('Upload an image first.', 'error'); return; }
+
+  $('analyse-btn').disabled = true;
+  $('analyse-btn').innerHTML = `<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg> Analysing…`;
+  showPanel('loading');
+  setStep(2);
+
+  const msgs = ['Identifying document type…','Reading text…','Extracting fields…','Formatting output…'];
+  let mi = 0;
+  const mt = setInterval(() => { $('loading-sub').textContent = msgs[++mi % msgs.length]; }, 1800);
+
+  const PROMPT = `
+You are an expert OCR engine. Analyse the document image and extract all data.
+Respond ONLY with a valid JSON object — no markdown, no backticks.
+
+{
+  "document_type": "Aadhaar Card | PAN Card | Driving License | Passport | Voter ID | Utility Bill | Unknown",
+  "confidence": 0-100,
+  "fields": {
+    "full_name": "string or null",
+    "date_of_birth": "string or null",
+    "father_name": "string or null",
+    "spouse_name": "string or null",
+    "document_number": "string or null",
+    "address": "string or null",
+    "gender": "string or null",
+    "nationality": "string or null",
+    "issue_date": "string or null",
+    "expiry_date": "string or null",
+    "other": {}
+  }
+}
+Rules: null for missing fields. Don't hallucinate. Keep dates as shown on document.`.trim();
+
+  try {
+    const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const PREFERRED = ['gemini-2.5-flash','gemini-2.0-flash','gemini-2.0-flash-lite'];
+    let chosenModel = 'gemini-2.0-flash';
+    try {
+      const lr = await fetch(`${BASE}?key=${apiKey}&pageSize=100`);
+      if (lr.ok) {
+        const ld = await lr.json();
+        const avail = (ld.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
+        for (const p of PREFERRED) { if (avail.includes(p)) { chosenModel = p; break; } }
+      }
+    } catch(_) {}
+
+    const resp = await fetch(`${BASE}/${chosenModel}:generateContent?key=${apiKey}`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        contents:[{parts:[{inline_data:{mime_type:state.imageMimeType,data:state.imageBase64}},{text:PROMPT}]}],
+        generationConfig:{temperature:0.1}
+      })
+    });
+
+    clearInterval(mt);
+    if (!resp.ok) { const e=await resp.json().catch(()=>{}); throw new Error(e?.error?.message||`HTTP ${resp.status}`); }
+    const data = await resp.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const clean = raw.replace(/^```(?:json)?|```$/gm,'').trim();
+    let parsed;
+    try { parsed = JSON.parse(clean); }
+    catch { const m=clean.match(/\{[\s\S]*\}/); if(!m) throw new Error('Could not parse response'); parsed=JSON.parse(m[0]); }
+
+    state.extracted = parsed;
+    renderFields(parsed);
+    setStep(4);
+    showToast('Extraction complete!', 'success');
+  } catch(err) {
+    clearInterval(mt);
+    showPanel('empty');
+    showToast('Error: ' + err.message, 'error');
+  } finally {
+    $('analyse-btn').disabled = false;
+    $('analyse-btn').innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg> Re-Analyse`;
+  }
+});
+
+// ── Render extracted fields ───────────────────────────────────────────
+function buildField(key, label, value, type='text') {
+  if (type === 'textarea') return `<div style="margin-bottom:.75rem;"><label style="display:block;font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);margin-bottom:.3rem;">${label}</label><textarea class="field-input" data-key="${key}" placeholder="Not found" rows="2">${esc(value)}</textarea></div>`;
+  return `<div style="margin-bottom:.75rem;"><label style="display:block;font-family:'Space Mono',monospace;font-size:.68rem;color:var(--muted);margin-bottom:.3rem;">${label}</label><input type="text" class="field-input" data-key="${key}" value="${esc(value)}" placeholder="Not found"/></div>`;
+}
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderFields(data) {
+  const f = data.fields || {};
+  // Doc type badge
+  const badge = $('doc-type-badge');
+  badge.innerHTML = `<span class="status-dot" style="background:var(--accent2);"></span>${data.document_type||'Unknown'}`;
+  badge.style.display = 'inline-flex';
+
+  const CORE = [
+    ['full_name','Full Name','text'],['date_of_birth','Date of Birth','text'],
+    ['father_name',"Father's Name",'text'],['spouse_name',"Spouse's Name",'text'],
+    ['document_number','Document / ID Number','text'],['gender','Gender','text'],
+    ['nationality','Nationality','text'],['issue_date','Issue Date','text'],
+    ['expiry_date','Expiry Date','text'],['address','Address','textarea'],
+  ];
+
+  let html = `<div style="margin-bottom:1.25rem;"><div style="font-family:'Space Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.6rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);">Core Information</div>`;
+  for (const [k,l,t] of CORE) html += buildField(k, l, f[k]||'', t);
+  html += `</div>`;
+
+  const others = f.other || {};
+  if (Object.keys(others).length) {
+    html += `<div style="margin-bottom:1.25rem;"><div style="font-family:'Space Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.6rem;padding-bottom:.4rem;border-bottom:1px solid var(--border);">Additional Fields</div>`;
+    for (const [k,v] of Object.entries(others)) {
+      html += buildField('other_'+k, k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()), v||'', 'text');
+    }
+    html += `</div>`;
+  }
+
+  $('fields-container').innerHTML = html;
+
+  // Mark modified
+  document.querySelectorAll('.field-input').forEach(inp => {
+    const orig = inp.value;
+    inp.addEventListener('input', () => inp.style.borderColor = inp.value!==orig ? 'rgba(0,207,255,.5)' : '');
+  });
+
+  // Show export bar
+  $('export-bar').style.display = 'flex';
+  showPanel('fields');
+
+  // Show Aadhaar download card if document type is Aadhaar
+  updateAadhaarCard();
+}
+
+// ── Aadhaar download card logic ───────────────────────────────────────
+function getFieldValue(key) {
+  const inp = document.querySelector(`.field-input[data-key="${key}"]`);
+  return inp ? inp.value.trim() : '';
+}
+
+function derivePasswordFrontend(name, dob) {
+  const letters = (name||'').replace(/[^a-zA-Z]/g,'').toUpperCase();
+  const namePart = letters.substring(0,4).padEnd(4,'A');
+  const yearMatch = (dob||'').match(/\b(\d{4})\b/);
+  const year = yearMatch ? yearMatch[1] : '????';
+  return `${namePart}${year}`;
+}
+
+function updateAadhaarCard() {
+  const card = $('aadhaar-download-card');
+  const docType = (state.extracted?.document_type || '').toLowerCase();
+  const isAadhaar = docType.includes('aadhaar') || docType.includes('adhaar') || docType.includes('uid');
+
+  if (!isAadhaar) { card.style.display = 'none'; return; }
+
+  card.style.display = 'block';
+
+  // Live-update summary whenever user edits fields
+  function refreshSummary() {
+    const uid  = getFieldValue('document_number');
+    const name = getFieldValue('full_name');
+    const dob  = getFieldValue('date_of_birth');
+    $('dl-uid').textContent  = uid  || '(not found)';
+    $('dl-name').textContent = name || '(not found)';
+    $('dl-dob').textContent  = dob  || '(not found)';
+    $('dl-pass').textContent = derivePasswordFrontend(name, dob);
+    const canDownload = uid && name && dob && uid.replace(/\s/g,'').length === 12;
+    $('aadhaar-download-btn').disabled = !canDownload;
+    if (!canDownload) {
+      $('aadhaar-download-btn').title = 'UID (12 digits), Name, and DOB must all be filled.';
+    }
+  }
+
+  // Re-check on every field change
+  document.querySelectorAll('.field-input').forEach(inp => inp.addEventListener('input', refreshSummary));
+  refreshSummary();
+}
+
+// ── AADHAAR DOWNLOAD BUTTON ───────────────────────────────────────────
+$('aadhaar-download-btn').addEventListener('click', () => {
+  const uid  = getFieldValue('document_number');
+  const name = getFieldValue('full_name');
+  const dob  = getFieldValue('date_of_birth');
+  if (!uid || !name || !dob) {
+    showToast('UID, Name, and DOB are required.', 'error'); return;
+  }
+  initiateAadhaarDownload(uid, name, dob);
+});
+
+// ── Progress step helpers ─────────────────────────────────────────────
+function setProgStep(id, status, text) {
+  const el = $(id);
+  el.className = `modal-step-icon msi-${status}`;
+  const textEl = $(`${id}-text`);
+  if (textEl) textEl.textContent = text;
+}
+
+function setDlStatus(status, text) {
+  const el = $('aadhaar-dl-status');
+  el.className = `status-badge status-${status}`;
+  el.innerHTML = `<span class="status-dot"></span>${text}`;
+}
+
+// ── Step 1: Initiate (backend call) ──────────────────────────────────
+async function initiateAadhaarDownload(uid, name, dob) {
+  $('aadhaar-download-btn').disabled = true;
+  $('dl-progress').style.display = 'block';
+  setDlStatus('active', 'Launching…');
+  setProgStep('prog-browser','active','Connecting to UIDAI portal…');
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/initiate-aadhaar-download`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ uid: uid.replace(/\s/g,''), name, dob }),
+    });
+    const data = await resp.json();
+
+    if (!resp.ok) throw new Error(data.error || `Server error ${resp.status}`);
+
+    state.sessionId = data.sessionId;
+    setProgStep('prog-browser','done','Browser launched ✓');
+    setProgStep('prog-captcha','active','Awaiting user input…');
+    setDlStatus('active','CAPTCHA needed');
+
+    // Show captcha modal
+    openCaptchaModal(data.captchaBase64, data.captchaNotFound);
+
+  } catch(err) {
+    setProgStep('prog-browser','error', err.message);
+    setDlStatus('error','Failed');
+    showToast('Error: ' + err.message, 'error');
+    $('aadhaar-download-btn').disabled = false;
+  }
+}
+
+// ── CAPTCHA MODAL ─────────────────────────────────────────────────────
+function openCaptchaModal(captchaB64, notFound) {
+  const modal = $('captcha-modal');
+  const img   = $('captcha-img');
+  const loading = $('captcha-loading');
+
+  $('captcha-input').value = '';
+  $('captcha-error').style.display = 'none';
+
+  if (captchaB64) {
+    img.src = `data:image/png;base64,${captchaB64}`;
+    img.style.display = 'block';
+    loading.style.display = 'none';
+    if (notFound) {
+      $('captcha-error').textContent = 'CAPTCHA element not found automatically. The full page is shown — scroll to find the CAPTCHA and type it below.';
+      $('captcha-error').style.display = 'block';
+      img.style.maxHeight = '300px';
+      img.style.imageRendering = 'auto';
+    }
+  } else {
+    img.style.display = 'none';
+    loading.style.display = 'block';
+    loading.textContent = 'Failed to load CAPTCHA image.';
+  }
+
+  modal.classList.add('open');
+  setTimeout(() => $('captcha-input').focus(), 350);
+}
+
+function closeCaptchaModal() { $('captcha-modal').classList.remove('open'); }
+
+$('captcha-modal-close').addEventListener('click', () => { closeCaptchaModal(); resetDlState(); });
+$('captcha-cancel-btn').addEventListener('click', () => { closeCaptchaModal(); resetDlState(); });
+
+// Enter key submits
+$('captcha-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('captcha-submit-btn').click(); });
+
+// Refresh CAPTCHA
+$('refresh-captcha-btn').addEventListener('click', async () => {
+  if (!state.sessionId) return;
+  $('captcha-loading').style.display = 'block';
+  $('captcha-img').style.display = 'none';
+  $('captcha-loading').innerHTML = `<svg class="spin" style="display:inline-block;margin-right:.4rem;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg> Refreshing…`;
+  // Re-initiate to get a fresh CAPTCHA
+  const uid  = getFieldValue('document_number');
+  const name = getFieldValue('full_name');
+  const dob  = getFieldValue('date_of_birth');
+  await cleanupSession();
+  await initiateAadhaarDownload(uid, name, dob);
+  closeCaptchaModal();
+});
+
+// Submit CAPTCHA
+$('captcha-submit-btn').addEventListener('click', async () => {
+  const text = $('captcha-input').value.trim();
+  if (!text) { $('captcha-error').textContent='Please enter the CAPTCHA text.'; $('captcha-error').style.display='block'; return; }
+  if (!state.sessionId) { $('captcha-error').textContent='Session lost. Please restart.'; $('captcha-error').style.display='block'; return; }
+
+  $('captcha-submit-btn').disabled = true;
+  $('captcha-submit-btn').innerHTML = `<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg> Sending OTP…`;
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/submit-captcha`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sessionId: state.sessionId, captchaText: text }),
+    });
+    const data = await resp.json();
+
+    if (resp.status === 422 && data.refreshCaptcha) {
+      // Wrong captcha — show new one
+      $('captcha-error').textContent = data.error || 'Incorrect CAPTCHA. Try again.';
+      $('captcha-error').style.display = 'block';
+      $('captcha-input').value = '';
+      if (data.newCaptchaBase64) {
+        $('captcha-img').src = `data:image/png;base64,${data.newCaptchaBase64}`;
+        $('captcha-img').style.display = 'block';
+        $('captcha-loading').style.display = 'none';
+      }
+      return;
+    }
+
+    if (!resp.ok) throw new Error(data.error || `Server error ${resp.status}`);
+
+    // Success — close captcha, open OTP modal
+    closeCaptchaModal();
+    setProgStep('prog-captcha','done','CAPTCHA accepted ✓');
+    setProgStep('prog-otp','active','Waiting for OTP…');
+    setDlStatus('active','OTP sent');
+    showToast('OTP sent to registered mobile!', 'info');
+    openOtpModal();
+
+  } catch(err) {
+    $('captcha-error').textContent = err.message;
+    $('captcha-error').style.display = 'block';
+  } finally {
+    $('captcha-submit-btn').disabled = false;
+    $('captcha-submit-btn').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send OTP`;
+  }
+});
+
+// ── OTP MODAL ─────────────────────────────────────────────────────────
+let otpTimerInterval = null;
+
+function openOtpModal() {
+  $('otp-input').value = '';
+  $('otp-error').style.display = 'none';
+  $('otp-modal').classList.add('open');
+  startOtpTimer(600); // 10 minutes
+  setTimeout(() => $('otp-input').focus(), 350);
+}
+
+function closeOtpModal() {
+  $('otp-modal').classList.remove('open');
+  clearInterval(otpTimerInterval);
+}
+
+function startOtpTimer(seconds) {
+  clearInterval(otpTimerInterval);
+  let remaining = seconds;
+  function tick() {
+    const m = Math.floor(remaining/60).toString().padStart(2,'0');
+    const s = (remaining%60).toString().padStart(2,'0');
+    $('otp-timer').textContent = `${m}:${s}`;
+    if (remaining <= 0) { clearInterval(otpTimerInterval); $('resend-otp-btn').style.display='inline'; }
+    remaining--;
+  }
+  tick();
+  otpTimerInterval = setInterval(tick, 1000);
+}
+
+$('otp-cancel-btn').addEventListener('click', () => { closeOtpModal(); resetDlState(); });
+$('otp-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('otp-submit-btn').click(); });
+
+// Only allow digits in OTP field
+$('otp-input').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/[^0-9]/g,'').slice(0,6);
+});
+
+// Submit OTP
+$('otp-submit-btn').addEventListener('click', async () => {
+  const otp = $('otp-input').value.trim();
+  if (otp.length !== 6) { $('otp-error').textContent='Please enter a 6-digit OTP.'; $('otp-error').style.display='block'; return; }
+  if (!state.sessionId) { $('otp-error').textContent='Session expired. Please restart.'; $('otp-error').style.display='block'; return; }
+
+  $('otp-submit-btn').disabled = true;
+  $('otp-submit-btn').innerHTML = `<svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg> Verifying…`;
+  setProgStep('prog-otp','active','Submitting OTP…');
+  setProgStep('prog-pdf','active','Waiting for PDF…');
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/submit-otp`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sessionId: state.sessionId, otp }),
+    });
+
+    if (!resp.ok) {
+      const data = await resp.json().catch(()=>({}));
+      throw new Error(data.error || `Server error ${resp.status}`);
+    }
+
+    // Response is a PDF blob
+    const pdfStatus = resp.headers.get('X-PDF-Status');
+    const blob = await resp.blob();
+    const url  = URL.createObjectURL(blob);
+
+    // Trigger browser download
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = pdfStatus === 'unlocked' ? 'aadhaar_unlocked.pdf' : 'aadhaar_encrypted.pdf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    closeOtpModal();
+    setProgStep('prog-otp','done','OTP verified ✓');
+    setProgStep('prog-pdf','done','PDF downloaded ✓');
+    setDlStatus('done','Downloaded!');
+
+    if (pdfStatus === 'encrypted') {
+      const pass = resp.headers.get('X-PDF-Password') || '';
+      showToast(`PDF downloaded (still encrypted). Use password: ${pass}`, 'info');
+    } else {
+      showToast('🎉 Aadhaar PDF downloaded and unlocked!', 'success');
+    }
+    state.sessionId = null;
+
+  } catch(err) {
+    setProgStep('prog-otp','error','Failed');
+    setProgStep('prog-pdf','error',err.message);
+    setDlStatus('error','Error');
+    $('otp-error').textContent = err.message;
+    $('otp-error').style.display = 'block';
+  } finally {
+    $('otp-submit-btn').disabled = false;
+    $('otp-submit-btn').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Verify &amp; Download`;
+  }
+});
+
+// ── Reset helper ──────────────────────────────────────────────────────
+async function cleanupSession() {
+  if (state.sessionId) {
+    await fetch(`${API_BASE}/api/cleanup`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sessionId: state.sessionId }),
+    }).catch(()=>{});
+    state.sessionId = null;
+  }
+}
+
+function resetDlState() {
+  cleanupSession();
+  $('aadhaar-download-btn').disabled = false;
+  $('dl-progress').style.display = 'none';
+  setDlStatus('idle','Ready');
+  setProgStep('prog-browser','pending','Waiting…');
+  setProgStep('prog-captcha','pending','Waiting…');
+  setProgStep('prog-otp','pending','Waiting…');
+  setProgStep('prog-pdf','pending','Waiting…');
+}
+
+// ── Export buttons ────────────────────────────────────────────────────
+function collectFields() {
+  const result = { document_type: state.extracted?.document_type||'Unknown', fields:{ other:{} } };
+  document.querySelectorAll('.field-input').forEach(inp => {
+    const k = inp.dataset.key, v = inp.value.trim();
+    if (k.startsWith('other_')) result.fields.other[k.replace('other_','')] = v;
+    else result.fields[k] = v || null;
+  });
+  return result;
+}
+
+$('export-json-btn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(collectFields(), null, 2)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='docscan_data.json';
+  a.click(); showToast('JSON downloaded!','success');
+});
+
+$('export-txt-btn').addEventListener('click', () => {
+  const d = collectFields();
+  const lines = [`DocScan AI — Extracted Data`,`${'─'.repeat(40)}`,`Document Type : ${d.document_type}`,`${'─'.repeat(40)}`];
+  const labels = {full_name:'Full Name',date_of_birth:'Date of Birth',father_name:"Father's Name",spouse_name:"Spouse's Name",document_number:'Document Number',gender:'Gender',nationality:'Nationality',issue_date:'Issue Date',expiry_date:'Expiry Date',address:'Address'};
+  for (const [k,l] of Object.entries(labels)) { if(d.fields[k]) lines.push(`${l.padEnd(22)}: ${d.fields[k]}`); }
+  if(Object.keys(d.fields.other).length) { lines.push(`${'─'.repeat(40)}`,'Additional:'); for(const[k,v] of Object.entries(d.fields.other)) lines.push(`  ${k}: ${v}`); }
+  const blob=new Blob([lines.join('\n')],{type:'text/plain'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='docscan_data.txt';
+  a.click(); showToast('Text file downloaded!','success');
+});
+
+$('reset-btn').addEventListener('click', async () => {
+  await cleanupSession();
+  state.imageBase64=null; state.imageMimeType=null; state.extracted=null;
+  $('preview-wrap').style.display='none'; $('preview-img').src='';
+  $('img-filename').textContent='—'; $('doc-type-badge').style.display='none';
+  $('file-input').value=''; $('analyse-btn').disabled=true;
+  $('analyse-btn').innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg> Analyse Document`;
+  showPanel('empty'); setStep(1);
+  showToast('Reset complete.','success');
+});
+
+// ── Init ──────────────────────────────────────────────────────────────
+loadApiKey();
+showPanel('empty');
+setStep(1);
+
+// Responsive grid
+function checkGrid() {
+  $('main-grid').style.gridTemplateColumns = window.innerWidth < 900 ? '1fr' : '1fr 1fr';
+}
+window.addEventListener('resize', checkGrid);
+checkGrid();
+</script>
+</body>
+</html>
